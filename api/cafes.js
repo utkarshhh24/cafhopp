@@ -254,7 +254,9 @@ module.exports = async function handler(req, res) {
       })
     );
 
-    res.setHeader("Cache-Control", "s-maxage=1800, stale-while-revalidate=3600");
+    // Photo references from Places can expire, so don't serve cached cafe payloads
+    // containing stale photo names after a deployment or a fresh search.
+    res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({
       configured: true,
       cafes,
