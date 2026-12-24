@@ -159,7 +159,7 @@ async function fetchPlacePhotos(placeId, apiKey) {
       {
         headers: {
           "X-Goog-Api-Key": apiKey,
-          "X-Goog-FieldMask": "photos",
+          "X-Goog-FieldMask": "photos.name",
         },
       }
     );
@@ -205,7 +205,7 @@ module.exports = async function handler(req, res) {
     "places.rating",
     "places.userRatingCount",
     "places.priceLevel",
-    "places.photos",
+    "places.photos.name",
     "places.reviews",
     "places.editorialSummary",
     "places.regularOpeningHours",
