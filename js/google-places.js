@@ -199,6 +199,8 @@ const GooglePlacesService = (() => {
 
     const inferred = inferTagsFromText(combinedText);
     const { budget, priceLabel } = mapPriceLevel(place.priceLevel);
+    const address = place.formattedAddress || cityName;
+    const neighborhood = address.split(",").slice(0, 2).join(", ");
 
     const photos = Array.isArray(place.photos) && place.photos.length
       ? place.photos.slice(0, 6).map((p) => {
@@ -214,7 +216,7 @@ const GooglePlacesService = (() => {
       ? String(place.editorialSummary)
       : reviews[0] && reviews[0].text
         ? `${reviews[0].text.slice(0, 150)}${reviews[0].text.length > 150 ? "..." : ""}`
-        : `Live cafe listing in ${cityName}. Open Maps for visitor details and directions.`;
+        : `${place.displayName || "This cafe"} is in ${neighborhood}, ${cityName}. Check Maps for current hours, photos, and directions.`;
 
     const detailedParagraphs = [];
     if (place.editorialSummary) detailedParagraphs.push(place.editorialSummary);
@@ -246,7 +248,7 @@ const GooglePlacesService = (() => {
       city: cityId,
       cityName,
       neighborhood,
-      address: place.formattedAddress || cityName,
+      address,
       rating: typeof place.rating === "number" ? place.rating : 4.2,
       userRatingCount: place.userRatingCount || 0,
       budget,
@@ -261,7 +263,7 @@ const GooglePlacesService = (() => {
       briefReview: summaryText,
       detailedReview: detailedParagraphs,
       highlights: [
-        place.userRatingCount ? `${place.userRatingCount.toLocaleString()} Visitor Reviews` : "Live Listing",
+        ...(place.userRatingCount ? [`${place.userRatingCount.toLocaleString()} Visitor Reviews`] : []),
         ...inferred.specialties.slice(0, 2).map((s) => OPTION_LABELS.specialty[s]),
       ],
       mapsUrl: place.googleMapsURI || makeMapsUrl(place.displayName || "Cafe", neighborhood, cityName),
@@ -317,10 +319,10 @@ const GooglePlacesService = (() => {
       images: photos,
       briefReview: reviews[0] && reviews[0].text
         ? `${reviews[0].text.slice(0, 150)}${reviews[0].text.length > 150 ? "..." : ""}`
-        : `Live cafe in ${cityName} with ${place.user_ratings_total || "verified"} ratings.`,
+        : `${place.name || "This cafe"} is in ${neighborhood}, ${cityName}. Check Maps for current hours, photos, and directions.`,
       detailedReview: detailedParagraphs,
       highlights: [
-        place.user_ratings_total ? `${place.user_ratings_total.toLocaleString()} Visitor Reviews` : "Live Listing",
+        ...(place.user_ratings_total ? [`${place.user_ratings_total.toLocaleString()} Visitor Reviews`] : []),
         ...inferred.specialties.slice(0, 2).map((s) => OPTION_LABELS.specialty[s]),
       ],
       mapsUrl: place.url || makeMapsUrl(place.name || "Cafe", neighborhood, cityName),

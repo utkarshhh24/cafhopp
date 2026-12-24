@@ -78,6 +78,8 @@ function normalizePlace(place, cityId, cityName) {
 
   const inferred = inferTagsFromText(combinedText);
   const { budget, priceLabel } = mapPriceLevel(place.priceLevel);
+  const address = place.formattedAddress || cityName;
+  const neighborhood = address.split(",").slice(0, 2).join(", ");
 
   const images =
     Array.isArray(place.photos) && place.photos.length > 0
@@ -91,7 +93,7 @@ function normalizePlace(place, cityId, cityName) {
     ? editorial
     : firstReviewText
       ? `${firstReviewText.slice(0, 155)}${firstReviewText.length > 155 ? "..." : ""}`
-      : `Live cafe listing in ${cityName}. Open Maps for directions and updates.`;
+      : `${displayName} is a cafe in ${neighborhood}, ${cityName}. Check Maps for current hours, photos, and directions.`;
 
   const detailedReview = [];
   if (editorial) detailedReview.push(editorial);
@@ -110,9 +112,6 @@ function normalizePlace(place, cityId, cityName) {
   }
 
   const weekdayDesc = place.regularOpeningHours?.weekdayDescriptions?.[0] || "See Maps";
-  const address = place.formattedAddress || cityName;
-  const neighborhood = address.split(",").slice(0, 2).join(", ");
-
   return {
     id: `g-${place.id}`,
     name: displayName,
@@ -134,9 +133,9 @@ function normalizePlace(place, cityId, cityName) {
     briefReview,
     detailedReview,
     highlights: [
-      place.userRatingCount
-        ? `${place.userRatingCount.toLocaleString("en-IN")} Visitor Reviews`
-        : "Live Listing",
+      ...(place.userRatingCount
+        ? [`${place.userRatingCount.toLocaleString("en-IN")} Visitor Reviews`]
+        : []),
       ...inferred.specialties.slice(0, 2).map((s) => SPECIALTY_LABELS[s]),
     ],
     mapsUrl:
