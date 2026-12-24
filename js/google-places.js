@@ -31,6 +31,11 @@ const GooglePlacesService = (() => {
   }
 
   function getApiKey() {
+    const browserKey = window.CAFHOP_CONFIG && window.CAFHOP_CONFIG.GOOGLE_MAPS_BROWSER_API_KEY
+      ? String(window.CAFHOP_CONFIG.GOOGLE_MAPS_BROWSER_API_KEY).trim()
+      : "";
+    if (browserKey) return browserKey;
+
     const configKey = window.CAFHOP_CONFIG && window.CAFHOP_CONFIG.GOOGLE_MAPS_API_KEY
       ? String(window.CAFHOP_CONFIG.GOOGLE_MAPS_API_KEY).trim()
       : "";
@@ -337,8 +342,40 @@ const GooglePlacesService = (() => {
       const data = await res.json();
       const cafes = (data.cafes || []).map((cafe) => ({
         ...cafe,
-        images: cafe.images && cafe.images.length ? cafe.images : [FALLBACK_IMAGE],
+        images: cafe.images || [],
       }));
+
+      // Search results sometimes omit photo references. Use the website-restricted
+      // browser key to request photos for the exact returned Place IDs.
+      if (window.CAFHOP_CONFIG?.GOOGLE_MAPS_BROWSER_API_KEY) {
+        try {
+          const maps = await loadGoogleMapsSdk();
+          const Place = maps.places && maps.places.Place;
+          if (Place && typeof Place.prototype.fetchFields === "function") {
+            await Promise.all(cafes.map(async (cafe) => {
+              if (cafe.images.length) return;
+              const placeId = String(cafe.id || "").replace(/^g-/, "");
+              if (!placeId) return;
+              try {
+                const place = new Place({ id: placeId });
+                await place.fetchFields({ fields: ["photos"] });
+                cafe.images = (place.photos || [])
+                  .slice(0, 6)
+                  .map((photo) => photo.getURI({ maxWidth: 1000 }))
+                  .filter(Boolean);
+              } catch {
+                // Keep this cafe even when its photo lookup fails.
+              }
+            }));
+          }
+        } catch {
+          // The search results remain usable if the browser key is missing or restricted.
+        }
+      }
+
+      cafes.forEach((cafe) => {
+        if (!cafe.images.length) cafe.images = [FALLBACK_IMAGE];
+      });
       return { cafes, nextPageToken: data.nextPageToken || null };
     }
 
