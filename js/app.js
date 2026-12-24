@@ -1,21 +1,8 @@
 // ── Cafhop Application Logic ─────────────────────────────
 const STORAGE_KEY = "cafhop_saved_cafes_v1";
 
-const FALLBACK_IMAGE =
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
-      <defs>
-        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#f3ece3"/>
-          <stop offset="100%" stop-color="#e3cbb8"/>
-        </linearGradient>
-      </defs>
-      <rect width="800" height="500" fill="url(#g)"/>
-      <text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" font-family="Georgia, serif" font-size="64" fill="#b85d32">☕</text>
-      <text x="50%" y="62%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="600" fill="#655750">Cafhop</text>
-    </svg>
-  `);
+// Illustrative cafe photo used only when a venue has no loadable photo.
+const FALLBACK_IMAGE = PHOTO_POOL.cozyInterior;
 
 const state = {
   view: "quiz",
