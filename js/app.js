@@ -464,7 +464,6 @@ function createCafeCardHTML(cafe, options = {}) {
           onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';"
         />
         ${rank && rankLabels[rank] ? `<span class="rank-badge">${rankLabels[rank]}</span>` : ""}
-        ${cafe.source === "google" ? `<span class="source-badge">Live</span>` : ""}
         ${match ? `<span class="match-badge">${match.percentage}% Match</span>` : ""}
         <button
           type="button"
