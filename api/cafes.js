@@ -152,7 +152,7 @@ function normalizePlace(place, cityId, cityName) {
 }
 
 async function fetchPlacePhotos(placeId, apiKey) {
-  if (!placeId) return [];
+  if (!placeId) return { photos: [], status: "missing_place_id" };
   try {
     const response = await fetch(
       `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`,
@@ -163,11 +163,12 @@ async function fetchPlacePhotos(placeId, apiKey) {
         },
       }
     );
-    if (!response.ok) return [];
+    if (!response.ok) return { photos: [], status: `http_${response.status}` };
     const data = await response.json();
-    return Array.isArray(data.photos) ? data.photos : [];
+    const photos = Array.isArray(data.photos) ? data.photos : [];
+    return { photos, status: photos.length ? "found" : "empty" };
   } catch {
-    return [];
+    return { photos: [], status: "request_failed" };
   }
 }
 
@@ -244,11 +245,13 @@ module.exports = async function handler(req, res) {
     const data = await response.json();
     // Text Search can omit photo references for some listings. Ask Place Details
     // for photos only for those cafes, and keep search results if that lookup fails.
+    const photoLookupStatuses = [];
     const cafes = await Promise.all(
       (data.places || []).map(async (place) => {
         if (!Array.isArray(place.photos) || place.photos.length === 0) {
-          const photos = await fetchPlacePhotos(place.id, apiKey);
-          if (photos.length) place.photos = photos;
+          const result = await fetchPlacePhotos(place.id, apiKey);
+          photoLookupStatuses.push(result.status);
+          if (result.photos.length) place.photos = result.photos;
         }
         return normalizePlace(place, cityId, cityName);
       })
@@ -260,6 +263,11 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({
       configured: true,
       cafes,
+      photoLookup: {
+        attempted: photoLookupStatuses.length,
+        found: photoLookupStatuses.filter((status) => status === "found").length,
+        statuses: [...new Set(photoLookupStatuses)],
+      },
       nextPageToken: data.nextPageToken || null,
     });
   } catch (err) {
