@@ -238,10 +238,6 @@ const GooglePlacesService = (() => {
         ? place.regularOpeningHours.weekdayDescriptions[0] || "See Maps"
         : "See Maps";
 
-    const neighborhood = place.formattedAddress
-      ? place.formattedAddress.split(",").slice(0, 2).join(", ")
-      : cityName;
-
     return {
       id: `g-${place.id}`,
       name: place.displayName || "Unnamed Cafe",
