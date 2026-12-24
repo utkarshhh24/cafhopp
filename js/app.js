@@ -358,12 +358,12 @@ function updateLiveResultsBanner() {
   const cityName = getCityName(state.answers.city);
   if (state.liveResultsActive) {
     el.resultsLiveBanner.classList.remove("hidden");
-    el.resultsLiveStatus.textContent = `Showing ${state.lastResults.length} live cafes from Google in ${cityName}`;
+    el.resultsLiveStatus.textContent = `Showing ${state.lastResults.length} live cafes in ${cityName}`;
     el.fetchLiveResultsBtn.textContent = "↻ Refresh Results";
   } else if (GooglePlacesService.hasApiKey()) {
     el.resultsLiveBanner.classList.remove("hidden");
     el.resultsLiveStatus.textContent = `Curated selections in ${cityName}`;
-    el.fetchLiveResultsBtn.textContent = "Refresh from Google";
+    el.fetchLiveResultsBtn.textContent = "Refresh Results";
   } else {
     el.resultsLiveBanner.classList.add("hidden");
   }
@@ -377,7 +377,7 @@ async function fetchLiveQuizResults() {
   const cityName = getCityName(state.answers.city);
   const query = GooglePlacesService.buildQuizQuery(state.answers);
   el.fetchLiveResultsBtn.disabled = true;
-  el.resultsLiveStatus.textContent = `Searching Google Places for cafes in ${cityName}...`;
+  el.resultsLiveStatus.textContent = `Searching live cafes in ${cityName}...`;
 
   try {
     const response = await GooglePlacesService.searchCafes({
@@ -402,10 +402,10 @@ async function fetchLiveQuizResults() {
     state.liveResultsActive = true;
     renderResults();
     updateLiveResultsBanner();
-    showToast(`Loaded ${liveCafes.length} live cafes from Google!`);
+    showToast(`Loaded ${liveCafes.length} live cafes!`);
   } catch (err) {
-    el.resultsLiveStatus.textContent = err.message || "Could not fetch live cafes from Google.";
-    showToast("Google Places request failed — check your API key");
+    el.resultsLiveStatus.textContent = err.message || "Could not fetch live cafes.";
+    showToast("Live cafe search failed — check the API setup");
   } finally {
     el.fetchLiveResultsBtn.disabled = false;
   }
@@ -464,7 +464,7 @@ function createCafeCardHTML(cafe, options = {}) {
           onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';"
         />
         ${rank && rankLabels[rank] ? `<span class="rank-badge">${rankLabels[rank]}</span>` : ""}
-        ${cafe.source === "google" ? `<span class="source-badge">Google</span>` : ""}
+        ${cafe.source === "google" ? `<span class="source-badge">Live</span>` : ""}
         ${match ? `<span class="match-badge">${match.percentage}% Match</span>` : ""}
         <button
           type="button"
@@ -562,7 +562,7 @@ function renderExplore() {
     return true;
   });
 
-  el.exploreCount.textContent = `Showing ${filtered.length} cafe${filtered.length === 1 ? "" : "s"}${state.usingLiveExplore ? " (Google Live)" : ""}`;
+  el.exploreCount.textContent = `Showing ${filtered.length} cafe${filtered.length === 1 ? "" : "s"}${state.usingLiveExplore ? " (Live)" : ""}`;
   el.switchExploreCuratedBtn.classList.toggle("hidden", !state.usingLiveExplore);
 
   if (filtered.length === 0) {
@@ -607,8 +607,8 @@ async function fetchLiveExploreCafes(isLoadMore = false) {
   const triggerBtn = isLoadMore ? el.loadMoreGoogleBtn : el.fetchExploreGoogleBtn;
   triggerBtn.disabled = true;
   el.exploreLiveStatus.textContent = isLoadMore
-    ? `Loading more Google cafes in ${cityName}...`
-    : `Loading live cafes from Google for ${cityName}...`;
+    ? `Loading more cafes in ${cityName}...`
+    : `Loading live cafes for ${cityName}...`;
 
   try {
     const response = await GooglePlacesService.searchCafes({
@@ -634,16 +634,16 @@ async function fetchLiveExploreCafes(isLoadMore = false) {
     state.exploreLastCityId = targetCityId;
     state.exploreNextPageToken = nextToken;
     state.usingLiveExplore = true;
-    el.exploreLiveStatus.textContent = `Showing ${state.liveExploreCafes.length} live Google cafes for "${query}".`;
+    el.exploreLiveStatus.textContent = `Showing ${state.liveExploreCafes.length} live cafes for "${query}".`;
     renderExplore();
     showToast(
       isLoadMore
-        ? `Loaded ${state.liveExploreCafes.length} total Google cafes!`
-        : `Loaded ${newCafes.length} live Google cafes!`
+        ? `Loaded ${state.liveExploreCafes.length} total cafes!`
+        : `Loaded ${newCafes.length} live cafes!`
     );
   } catch (err) {
-    el.exploreLiveStatus.textContent = err.message || "Failed to load Google cafes.";
-    showToast("Could not load Google cafes — check your API key");
+    el.exploreLiveStatus.textContent = err.message || "Failed to load cafes.";
+    showToast("Could not load cafes — check the API setup");
   } finally {
     triggerBtn.disabled = false;
   }
@@ -771,7 +771,7 @@ function openCafeModal(cafeId, matchObj = null) {
           rel="noopener noreferrer"
           class="btn btn-primary"
         >
-          📍 Open in Google Maps
+          📍 Open in Maps
         </a>
         <a
           href="${cafe.googlePhotosUrl}"
@@ -779,7 +779,7 @@ function openCafeModal(cafeId, matchObj = null) {
           rel="noopener noreferrer"
           class="btn btn-ghost"
         >
-          🖼️ More Photos on Google
+          🖼️ More Photos
         </a>
         <button type="button" class="btn btn-ghost" id="modalFavBtn">
           ${saved ? "❤️ Saved" : "🤍 Save Cafe"}
@@ -819,11 +819,11 @@ function updateApiStatusUI() {
   const connected = GooglePlacesService.hasApiKey();
   const proxyActive = GooglePlacesService.isProxyActive();
   if (el.apiStatusDot) el.apiStatusDot.classList.toggle("connected", connected);
-  if (el.apiStatusLabel) el.apiStatusLabel.textContent = proxyActive || connected ? "Google Live" : "Google API";
+  if (el.apiStatusLabel) el.apiStatusLabel.textContent = proxyActive || connected ? "Live" : "Places";
   if (el.disconnectApiBtn) el.disconnectApiBtn.classList.toggle("hidden", !GooglePlacesService.getApiKey());
   if (!state.usingLiveExplore && el.exploreLiveStatus) {
     el.exploreLiveStatus.textContent = proxyActive
-      ? "Live Google Places active."
+      ? "Live cafe search is active."
       : "Showing curated Indian cafes.";
   }
 }
@@ -841,21 +841,21 @@ async function handleApiKeySubmit(e) {
   e.preventDefault();
   const key = el.googleApiKeyInput.value.trim();
   if (!key) {
-    el.apiFeedback.textContent = "Please paste your Google Maps JavaScript API key.";
+    el.apiFeedback.textContent = "Please paste your Places API key.";
     el.apiFeedback.className = "api-feedback err";
     return;
   }
 
   GooglePlacesService.setApiKey(key);
-  el.apiFeedback.textContent = "Connecting to Google Maps Places API...";
+  el.apiFeedback.textContent = "Connecting to live cafe search...";
   el.apiFeedback.className = "api-feedback ok";
 
   try {
     await GooglePlacesService.loadGoogleMapsSdk();
     updateApiStatusUI();
-    el.apiFeedback.textContent = "✓ Connected! You can now fetch live Google cafes, photos & reviews.";
+    el.apiFeedback.textContent = "✓ Connected! You can now fetch live cafes, photos & reviews.";
     el.apiFeedback.className = "api-feedback ok";
-    showToast("Google Places API connected");
+    showToast("Live cafe search connected");
     if (!el.resultsSection.classList.contains("hidden")) {
       updateLiveResultsBanner();
     }
@@ -876,7 +876,7 @@ function handleDisconnectApi() {
   }
   el.apiFeedback.textContent = "Disconnected. Switched back to curated cafes.";
   el.apiFeedback.className = "api-feedback ok";
-  showToast("Google API disconnected");
+  showToast("Live cafe search disconnected");
 }
 
 // ── Event Wiring & Initialization ────────────────────────
