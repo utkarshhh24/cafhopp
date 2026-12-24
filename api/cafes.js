@@ -33,7 +33,7 @@ function mapPriceLevel(priceLevel) {
   ) {
     return { budget: "premium", priceLabel: "₹₹₹ · Upscale" };
   }
-  return { budget: "mid", priceLabel: "₹₹ · Mid-range (est.)" };
+  return { budget: "unknown", priceLabel: "Price not listed" };
 }
 
 function inferTagsFromText(text) {
@@ -44,19 +44,17 @@ function inferTagsFromText(text) {
   if (/(aesthetic|instagram|photogenic|decor|interior|vibe|pretty)/.test(t)) vibes.add("aesthetic");
   if (/(friends|group|hangout|lively|fun|adda|chatter)/.test(t)) vibes.add("hangout");
   if (/(cozy|date|romantic|intimate|quiet|warm)/.test(t)) vibes.add("date");
-  if (vibes.size === 0) vibes.add("hangout");
 
   const specialties = new Set();
   if (/(coffee|espresso|latte|brew|roast|cappuccino|americano)/.test(t)) specialties.add("coffee");
   if (/(tea|chai|matcha|infusion)/.test(t)) specialties.add("tea");
   if (/(bakery|croissant|cake|dessert|pastry|brownie|cookie|pie|bake)/.test(t)) specialties.add("bakery");
   if (/(brunch|breakfast|pizza|pasta|sandwich|toast|food|meal|pancake)/.test(t)) specialties.add("brunch");
-  if (specialties.size === 0) specialties.add("coffee");
 
   const seatings = new Set();
   if (/(rooftop|terrace|sky|view)/.test(t)) seatings.add("rooftop");
   if (/(garden|outdoor|courtyard|patio|lawn|open air|open-air)/.test(t)) seatings.add("outdoor");
-  if (/(indoor|ac|air condition|inside|calm)/.test(t) || seatings.size === 0) seatings.add("indoor");
+  if (/(indoor|ac|air condition|inside|calm)/.test(t)) seatings.add("indoor");
 
   return {
     vibes: Array.from(vibes),

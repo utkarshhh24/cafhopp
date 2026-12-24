@@ -303,7 +303,7 @@ function scoreCafe(cafe, answers) {
   if (desiredIdx === actualIdx) {
     score += 25;
     reasons.push(`✓ ${OPTION_LABELS.budget[answers.budget]}`);
-  } else if (Math.abs(desiredIdx - actualIdx) === 1) {
+  } else if (actualIdx >= 0 && Math.abs(desiredIdx - actualIdx) === 1) {
     score += 10;
   }
 
@@ -325,13 +325,14 @@ function scoreCafe(cafe, answers) {
   return {
     cafe,
     score,
-    percentage: Math.min(100, Math.max(40, score)),
+    percentage: Math.min(100, Math.max(0, score)),
     reasons,
   };
 }
 
 function runMatching() {
   state.liveResultsActive = false;
+  const cityName = getCityName(state.answers.city);
   const cityCafes = CAFES.filter((c) => c.city === state.answers.city);
   const ranked = cityCafes
     .map((cafe) => scoreCafe(cafe, state.answers))
@@ -345,7 +346,11 @@ function runMatching() {
   el.resultsSection.classList.remove("hidden");
   el.resultsLiveBanner.classList.remove("hidden");
   updateLiveResultsBanner();
-  renderResults();
+  if (GooglePlacesService.hasApiKey()) {
+    renderResultsLoading(cityName);
+  } else {
+    renderResults();
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 
   // Automatically upgrade to live Google Places when a key is connected
@@ -375,9 +380,12 @@ async function fetchLiveQuizResults() {
   }
 
   const cityName = getCityName(state.answers.city);
+  const previousResults = state.lastResults;
+  const wasLive = state.liveResultsActive;
   const query = GooglePlacesService.buildQuizQuery(state.answers);
   el.fetchLiveResultsBtn.disabled = true;
   el.resultsLiveStatus.textContent = `Searching live cafes in ${cityName}...`;
+  renderResultsLoading(cityName);
 
   try {
     const response = await GooglePlacesService.searchCafes({
@@ -388,7 +396,10 @@ async function fetchLiveQuizResults() {
     const liveCafes = Array.isArray(response) ? response : response.cafes || [];
 
     if (liveCafes.length === 0) {
+      state.lastResults = previousResults;
+      state.liveResultsActive = wasLive;
       el.resultsLiveStatus.textContent = `No extra live results found — keeping curated cafes in ${cityName}.`;
+      renderResults();
       return;
     }
 
@@ -404,6 +415,9 @@ async function fetchLiveQuizResults() {
     updateLiveResultsBanner();
     showToast(`Loaded ${liveCafes.length} live cafes!`);
   } catch (err) {
+    state.lastResults = previousResults;
+    state.liveResultsActive = wasLive;
+    renderResults();
     el.resultsLiveStatus.textContent = err.message || "Could not fetch live cafes.";
     showToast("Live cafe search failed — check the API setup");
   } finally {
@@ -411,10 +425,25 @@ async function fetchLiveQuizResults() {
   }
 }
 
+function renderResultsLoading(cityName) {
+  el.resultsEyebrow.textContent = "Matching your preferences";
+  el.resultsTitle.textContent = `Finding cafes in ${cityName}`;
+  el.resultsGrid.setAttribute("aria-busy", "true");
+  el.resultsGrid.innerHTML = `
+    <div class="results-loading" role="status" aria-live="polite">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      <strong>Finding your best matches</strong>
+      <span>Checking cafes against your preferences…</span>
+    </div>`;
+}
+
 function renderResults() {
   const cityName = getCityName(state.answers.city);
-  el.resultsEyebrow.textContent = `Curated selections in ${cityName}`;
+  el.resultsEyebrow.textContent = state.liveResultsActive
+    ? `Matches for your preferences in ${cityName}`
+    : `Curated selections in ${cityName}`;
   el.resultsTitle.textContent = `Recommended Cafes in ${cityName}`;
+  el.resultsGrid.removeAttribute("aria-busy");
 
   const chips = [
     `📍 ${cityName}`,
@@ -534,6 +563,7 @@ function populateExploreCityOptions() {
 }
 
 function renderExplore() {
+  el.exploreGrid.removeAttribute("aria-busy");
   const query = el.searchInput.value.trim().toLowerCase();
   const cityVal = el.cityFilter.value;
   const budgetVal = el.budgetFilter.value;
@@ -604,10 +634,24 @@ async function fetchLiveExploreCafes(isLoadMore = false) {
       : `best cafes in ${cityName}, India`;
 
   const triggerBtn = isLoadMore ? el.loadMoreGoogleBtn : el.fetchExploreGoogleBtn;
+  const previousLiveCafes = state.liveExploreCafes;
+  const previousUsingLive = state.usingLiveExplore;
+  const previousNextPageToken = state.exploreNextPageToken;
   triggerBtn.disabled = true;
   el.exploreLiveStatus.textContent = isLoadMore
     ? `Loading more cafes in ${cityName}...`
     : `Loading live cafes for ${cityName}...`;
+  if (!isLoadMore) {
+    el.exploreEmpty.classList.add("hidden");
+    el.loadMoreWrap.classList.add("hidden");
+    el.exploreGrid.setAttribute("aria-busy", "true");
+    el.exploreGrid.innerHTML = `
+      <div class="results-loading" role="status" aria-live="polite">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <strong>Finding cafes</strong>
+        <span>Checking live listings for ${cityName}…</span>
+      </div>`;
+  }
 
   try {
     const response = await GooglePlacesService.searchCafes({
@@ -641,6 +685,12 @@ async function fetchLiveExploreCafes(isLoadMore = false) {
         : `Loaded ${newCafes.length} live cafes!`
     );
   } catch (err) {
+    if (!isLoadMore) {
+      state.liveExploreCafes = previousLiveCafes;
+      state.usingLiveExplore = previousUsingLive;
+      state.exploreNextPageToken = previousNextPageToken;
+      renderExplore();
+    }
     el.exploreLiveStatus.textContent = err.message || "Failed to load cafes.";
     showToast("Could not load cafes — check the API setup");
   } finally {

@@ -123,23 +123,13 @@ const GooglePlacesService = (() => {
   // Build a smart search query from the user's 5 quiz answers
   function buildQuizQuery(answers) {
     const cityName = getCityName(answers.city);
-    const terms = [];
-
-    if (answers.specialty === "coffee") terms.push("specialty coffee");
-    else if (answers.specialty === "tea") terms.push("tea chai");
-    else if (answers.specialty === "bakery") terms.push("bakery dessert");
-    else if (answers.specialty === "brunch") terms.push("brunch");
-
-    if (answers.vibe === "work") terms.push("work friendly wifi");
-    else if (answers.vibe === "aesthetic") terms.push("aesthetic");
-    else if (answers.vibe === "date") terms.push("cozy romantic");
-    else if (answers.vibe === "hangout") terms.push("hangout");
-
-    if (answers.seating === "outdoor") terms.push("garden outdoor");
-    else if (answers.seating === "rooftop") terms.push("rooftop");
-    else if (answers.seating === "indoor") terms.push("indoor");
-
-    return `best ${terms.join(" ")} cafe in ${cityName}, India`.replace(/\s+/g, " ").trim();
+    const specialty = {
+      coffee: "coffee",
+      tea: "tea and chai",
+      bakery: "bakery and desserts",
+      brunch: "brunch and meals",
+    }[answers.specialty] || "cafes";
+    return `${specialty} cafes in ${cityName}, India`;
   }
 
   function mapPriceLevel(priceLevel) {
@@ -158,7 +148,7 @@ const GooglePlacesService = (() => {
     ) {
       return { budget: "premium", priceLabel: "₹₹₹ · Upscale" };
     }
-    return { budget: "mid", priceLabel: "₹₹ · Mid-range (est.)" };
+    return { budget: "unknown", priceLabel: "Price not listed" };
   }
 
   function inferTagsFromText(text, fallback = []) {
@@ -168,19 +158,17 @@ const GooglePlacesService = (() => {
     if (/(aesthetic|instagram|photogenic|decor|interior|vibe|pretty)/.test(t)) vibes.add("aesthetic");
     if (/(friends|group|hangout|lively|fun|adda|chatter)/.test(t)) vibes.add("hangout");
     if (/(cozy|date|romantic|intimate|quiet|warm)/.test(t)) vibes.add("date");
-    if (vibes.size === 0) vibes.add("hangout");
 
     const specialties = new Set();
     if (/(coffee|espresso|latte|brew|roast|cappuccino|americano)/.test(t)) specialties.add("coffee");
     if (/(tea|chai|matcha|infusion)/.test(t)) specialties.add("tea");
     if (/(bakery|croissant|cake|dessert|pastry|brownie|cookie|pie|bake)/.test(t)) specialties.add("bakery");
     if (/(brunch|breakfast|pizza|pasta|sandwich|toast|food|meal|pancake)/.test(t)) specialties.add("brunch");
-    if (specialties.size === 0) specialties.add("coffee");
 
     const seatings = new Set();
     if (/(rooftop|terrace|sky|view)/.test(t)) seatings.add("rooftop");
     if (/(garden|outdoor|courtyard|patio|lawn|open air|open-air)/.test(t)) seatings.add("outdoor");
-    if (/(indoor|ac|air condition|inside|calm)/.test(t) || seatings.size === 0) seatings.add("indoor");
+    if (/(indoor|ac|air condition|inside|calm)/.test(t)) seatings.add("indoor");
 
     return {
       vibes: Array.from(vibes),
